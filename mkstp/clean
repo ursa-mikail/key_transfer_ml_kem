@@ -1,0 +1,5 @@
+#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+docker compose down -v --rmi local --remove-orphans >/dev/null 2>&1
+rm -f .up.log
+echo "Cleaned: containers, volumes (all data and secrets) and built images are gone."

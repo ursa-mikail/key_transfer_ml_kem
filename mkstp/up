@@ -1,0 +1,10 @@
+#!/bin/sh
+cd "$(dirname "$0")" || exit 1
+if ! docker info >/dev/null 2>&1; then echo "Docker is not running. Start Docker, then run ./up again."; exit 1; fi
+if ! docker compose up -d --build --wait >.up.log 2>&1; then
+  tail -n 25 .up.log; echo; echo "FAILED. If the port is busy, run:  PORT=9090 ./up"; exit 1
+fi
+rm -f .up.log
+P=$(docker compose port web 80 | sed 's/.*://')
+echo "MK-STP Vault is live:  http://localhost:$P"
+echo "Admin password:        $(docker compose exec -T api cat /data/admin_password)"

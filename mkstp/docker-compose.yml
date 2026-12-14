@@ -1,0 +1,22 @@
+name: mkstp
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: mkstp, POSTGRES_PASSWORD: mkstp, POSTGRES_DB: mkstp }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U mkstp"], interval: 2s, timeout: 3s, retries: 40 }
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://mkstp:mkstp@db:5432/mkstp?sslmode=disable
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      DISTRIBUTOR_ID: ${DISTRIBUTOR_ID:-mkstp-distributor}
+    volumes: [secrets:/data]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/api/health"], interval: 2s, timeout: 3s, retries: 40 }
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:${PORT:-8080}:80"]
+    depends_on: { api: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"], interval: 2s, timeout: 3s, retries: 30 }
+volumes: { pgdata: {}, secrets: {} }
