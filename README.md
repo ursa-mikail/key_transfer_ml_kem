@@ -23,18 +23,18 @@ Port busy? `PORT=9090 ./up`. Fixed password? `ADMIN_PASSWORD=yourpass ./up`.
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as Service (holds ML-KEM private key dk)
-    participant D as Distributor (Go API + Postgres)
-    Note over S,D: Offline: service ek is pinned, token seed T shared
-    S->>D: M1: ek, nonce r, timestamp, MAC(T, ...), X25519 pub
-    Note over D: check pinned ek, token, clock, replay, hybrid flag
-    Note over D: ss = ML-KEM.Encaps(ek); HKDF gives K_enc, K_auth
-    Note over D: C, tag = AES-256-GCM(K_enc, static keys, AAD = ct, r, IDs)
-    D->>S: M2: ct, X25519 pub, nonce, C, tag
-    Note over D: wipe ss and K_enc
-    Note over S: ss = ML-KEM.Decaps(dk, ct); HKDF; verify tag; decrypt
-    S->>D: M3: MAC(K_auth, ct, C, tag)
-    Note over D: verify, mark delivered
+    participant S as Service
+    participant D as Distributor
+    Note over S,D: Offline setup - service public key ek is pinned and token seed T is shared
+    S->>D: M1 - ek, nonce r, timestamp, token MAC, X25519 public key
+    Note over D: Checks pinned ek, token, clock, replay and hybrid flag
+    Note over D: Encapsulates ss to ek, then HKDF derives K_enc and K_auth
+    Note over D: Encrypts static keys with AES-256-GCM, bound to ct, r and identities
+    D->>S: M2 - ct, X25519 public key, nonce, C, tag
+    Note over D: Wipes ss and K_enc
+    Note over S: Decapsulates with dk, derives keys, verifies tag, decrypts
+    S->>D: M3 - confirmation MAC over ct, C and tag
+    Note over D: Verifies confirmation and marks transfer delivered
 ```
 
 Same flow in plain text:
